@@ -204,17 +204,27 @@
       });
   }
 
-  // v2: 반짝이·보라색·타이핑 효과 없이, 얇은 진행선과 정적인 자리표시만 보여준다.
+  // 기다리는 동안: 점 세 개가 튀고, 단계 문구가 바뀌고, 자리표시가 반짝인다 (원본과 같은 움직임)
   function paintCoachLoading(el) {
     clearCoachTimers();
     el.classList.add('is-loading');
     el.setAttribute('aria-busy', 'true');
     el.innerHTML = `
-      <div class="coach-progress" aria-hidden="true"><span></span></div>
-      <div class="coach-head"><span class="coach-label">코치 메모</span><span class="coach-status">오늘 기록 보는 중</span></div>
-      <div class="ph ph-title"></div>
-      <div class="ph ph-line"></div>
-      <div class="ph ph-line short"></div>`;
+      <div class="coach-head">
+        <span class="coach-label">코치 메모</span>
+        <span class="coach-status"><span class="typing-dots" aria-hidden="true"><i></i><i></i><i></i></span><span id="coach-step">${COACH_STEPS[0]}</span></span>
+      </div>
+      <div class="sk sk-title"></div>
+      <div class="sk sk-line"></div>
+      <div class="sk sk-line short"></div>
+      <div class="sk-rows">${'<div class="sk sk-row"></div>'.repeat(3)}</div>`;
+    let i = 0;
+    coach.stepTimer = setInterval(() => {
+      const s = $('#coach-step');
+      if (!s) return clearInterval(coach.stepTimer);
+      i = Math.min(i + 1, COACH_STEPS.length - 1);
+      s.textContent = COACH_STEPS[i];
+    }, 420);
   }
 
   function paintCoach(el, rec, animate) {
@@ -222,14 +232,15 @@
     el.classList.remove('is-loading');
     el.removeAttribute('aria-busy');
     const foods = coachFoods(rec).slice(0, 3);
+    const typing = animate && !reduceMotion();
     el.innerHTML = `
-      <div class="${animate && !reduceMotion() ? 'fade-in' : ''}">
+      <div class="${animate ? 'coach-reveal' : ''}">
       <div class="coach-head">
         <span class="coach-label">코치 메모</span>
         <button class="link-text" data-action="coach">더 보기</button>
       </div>
       <h3 class="coach-headline">${esc(rec.headline)}</h3>
-      <p class="coach-msg">${esc(rec.message)}</p>
+      <p class="coach-msg" id="coach-msg">${typing ? '<span class="caret"></span>' : esc(rec.message)}</p>
       ${foods.length ? `
         <div class="coach-sub">${esc(rec.mealLabel)}으로 이건 어때요</div>
         <ul class="coach-picks">${foods.map((f) => `
@@ -240,6 +251,17 @@
           </button></li>`).join('')}
         </ul>` : ''}
       </div>`;
+    if (typing) {
+      // 응답 메시지가 스트리밍되듯 몇 글자씩 표시
+      const msgEl = $('#coach-msg');
+      const text = rec.message;
+      let n = 0;
+      coach.typeTimer = setInterval(() => {
+        n = Math.min(text.length, n + 3);
+        msgEl.innerHTML = `${esc(text.slice(0, n))}${n < text.length ? '<span class="caret"></span>' : ''}`;
+        if (n >= text.length) clearInterval(coach.typeTimer);
+      }, 24);
+    }
   }
 
   function addFromCoach(foodId, fromDetail) {

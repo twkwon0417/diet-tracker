@@ -154,6 +154,30 @@ main { display: flex; flex-direction: column; gap: 12px; }
 .fade-in { animation: fade .18s ease-out; }
 @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
 
+/* 원본과 같은 대기 모션 (v2 색으로) */
+.coach-status { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; color: var(--ink-2); }
+.typing-dots { display: inline-flex; gap: 3px; }
+.typing-dots i { width: 5px; height: 5px; border-radius: 50%; background: var(--accent); animation: dot-bounce 1s ease-in-out infinite; }
+.typing-dots i:nth-child(2) { animation-delay: .15s; }
+.typing-dots i:nth-child(3) { animation-delay: .3s; }
+@keyframes dot-bounce { 0%, 80%, 100% { transform: translateY(0); opacity: .35; } 40% { transform: translateY(-4px); opacity: 1; } }
+.coach.is-loading .coach-label { animation: label-pulse 1.2s ease-in-out infinite; }
+@keyframes label-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
+.sk { border-radius: 6px; background: linear-gradient(90deg, var(--fill) 0%, #f8f9f6 40%, var(--fill) 80%); background-size: 300% 100%; animation: sk-shimmer 1.3s linear infinite; }
+@keyframes sk-shimmer { from { background-position: 100% 0; } to { background-position: -50% 0; } }
+.sk-title { height: 20px; width: 58%; margin: 10px 0 10px; }
+.sk-line { height: 12px; width: 100%; margin-bottom: 8px; }
+.sk-line.short { width: 70%; }
+.sk-rows { margin-top: 18px; display: grid; gap: 10px; }
+.sk-row { height: 22px; }
+.coach-reveal { animation: coach-in .35s ease-out; }
+@keyframes coach-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+.caret { display: inline-block; width: 2px; height: 1em; background: var(--accent); margin-left: 1px; vertical-align: -2px; animation: caret-blink .8s step-end infinite; }
+@keyframes caret-blink { 50% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .sk, .typing-dots i, .coach.is-loading .coach-label, .coach-reveal, .caret { animation: none; }
+}
+
 .coach-detail h4 { font-size: 15px; margin: 22px 0 8px; }
 .coach-detail h4 small { font-size: 12px; font-weight: 500; color: var(--ink-3); margin-left: 4px; }
 .ratio { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); }
