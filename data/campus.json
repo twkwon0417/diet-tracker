@@ -1,0 +1,31 @@
+{
+  "school": "건국대학교 서울캠퍼스",
+  "unofficial": "건국대 학생이 만든 비공식 앱이에요. 학교와는 관련이 없어요.",
+  "cafeteria": {
+    "name": "구시아푸드마켓",
+    "where": "학생회관 지하 1층",
+    "hours": {
+      "weekday": ["10:00", "20:00"],
+      "sat": ["10:30", "15:30"],
+      "sun": null
+    },
+    "priceAsOf": "2026년 12월"
+  },
+  "semesters": [
+    { "name": "1학기", "start": "2026-03-03", "end": "2026-06-22" },
+    { "name": "2학기", "start": "2026-08-31", "end": "2026-12-18" }
+  ],
+  "events": [
+    { "name": "중간고사", "type": "exam", "start": "2026-04-21", "end": "2026-04-27" },
+    { "name": "일감호 축전", "type": "festival", "start": "2026-05-12", "end": "2026-05-14" },
+    { "name": "개교기념일", "type": "holiday", "start": "2026-05-15", "end": "2026-05-15" },
+    { "name": "기말고사", "type": "exam", "start": "2026-06-16", "end": "2026-06-22" },
+    { "name": "중간고사", "type": "exam", "start": "2026-10-19", "end": "2026-10-23" },
+    { "name": "성신의 예술제", "type": "festival", "start": "2026-10-27", "end": "2026-10-29" },
+    { "name": "기말고사", "type": "exam", "start": "2026-12-14", "end": "2026-12-18" }
+  ],
+  "sources": [
+    "https://www.konkuk.ac.kr/general/18208/subview.do",
+    "2026 건국대학교 학생 가이드북 학사일정"
+  ]
+}
