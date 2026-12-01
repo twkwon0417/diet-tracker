@@ -153,22 +153,6 @@
 
   // ---------------- 교내 (v3) ----------------
   const won = (n) => `${Math.round(n).toLocaleString('ko-KR')}원`;
-  const entryPrice = (e) => (e.unitPrice && e.servingSize ? e.unitPrice * (e.grams / e.servingSize) : 0);
-
-  /** 이번 달·오늘 학식에 쓴 돈 */
-  function spending(dateKey) {
-    const month = dateKey.slice(0, 7);
-    let monthSum = 0, daySum = 0;
-    Object.entries(Storage.getAllDays()).forEach(([d, day]) => {
-      if (!d.startsWith(month)) return;
-      ['breakfast', 'lunch', 'dinner'].forEach((m) => (day[m] || []).forEach((e) => {
-        const p = entryPrice(e);
-        monthSum += p;
-        if (d === dateKey) daySum += p;
-      }));
-    });
-    return { month: monthSum, day: daySum };
-  }
 
   function renderStrip() {
     const el = $('#campus-strip');
@@ -457,23 +441,7 @@
             ${progressBar(v, g, 'c-' + key)}
           </li>`;
         }).join('')}
-      </ul>
-      ${renderSpending()}`;
-  }
-
-  function renderSpending() {
-    const s = spending(state.date);
-    const b = Storage.getBudget().monthly;
-    const month = Number(state.date.slice(5, 7));
-    return `
-      <div class="spend">
-        <div class="spend-row">
-          <span class="mr-label">학식 식비</span>
-          <span class="mr-val num">${state.date === todayKey() ? '오늘' : '이날'} <b>${won(s.day)}</b></span>
-        </div>
-        ${progressBar(s.month, b, 'c-spend')}
-        <div class="spend-month num">${month}월 ${won(s.month)} / ${won(b)}${s.month > b ? ` · <span class="over-text">${won(s.month - b)} 넘었어요</span>` : ` · ${won(b - s.month)} 남았어요`}</div>
-      </div>`;
+      </ul>`;
   }
 
   function macroLine(n) {
@@ -482,9 +450,8 @@
 
   function amountText(e) {
     const g = `${fmtNum(e.grams)}g`;
-    const price = entryPrice(e) ? ` · ${won(entryPrice(e))}` : '';
-    if (e.unit === 'serving' && e.servingSize) return `${fmtNum(e.grams / e.servingSize, 2)}인분 · ${g}${price}`;
-    return g + price;
+    if (e.unit === 'serving' && e.servingSize) return `${fmtNum(e.grams / e.servingSize, 2)}인분 · ${g}`;
+    return g;
   }
 
   function renderMeals() {
@@ -1010,7 +977,6 @@
     sheet.show(`
       ${sheetHeader('일일 목표 설정', { back: from === 'menu' })}
       <form id="goal-form" class="form" novalidate>
-        <label class="field"><span>한 달 학식 예산 (원)</span><input name="budget" type="text" inputmode="numeric" value="${Storage.getBudget().monthly}"></label>
         <label class="field"><span>목표 칼로리 (kcal)</span><input name="kcal" type="text" inputmode="numeric" value="${g.kcal}"></label>
         <button type="button" class="text-btn small" id="btn-auto-macro">칼로리 기준으로 탄단지 자동 계산 (50 : 20 : 30)</button>
         <div class="field-row three">
@@ -1064,14 +1030,6 @@
         }
         out[k] = Math.round(n);
       }
-      const budget = parseNum(form.elements.budget.value);
-      if (!Number.isFinite(budget) || budget < 0 || budget > 3000000) {
-        form.elements.budget.classList.add('is-invalid');
-        $('#goal-error').textContent = '한 달 예산은 0~3,000,000원 사이로 적어 주세요.';
-        form.elements.budget.focus();
-        return;
-      }
-      Storage.saveBudget({ monthly: Math.round(budget) || 1 });
       Storage.saveGoals(out);
       sheet.close();
       render();
@@ -1082,7 +1040,7 @@
   // ---------------- 메뉴 / 백업 / AI 데이터 ----------------
   function openMenu() {
     const items = [
-      ['goals', '하루 목표 · 식비 예산', '칼로리, 탄단지, 한 달 학식 예산'],
+      ['goals', '하루 목표', '칼로리와 탄단지'],
       ['custom', '내 음식', `직접 만든 음식 ${Storage.getCustomFoods().length}개`],
       ['export', '백업 파일로 저장', '기록을 다른 기기로 옮길 때'],
       ['import', '백업 파일 불러오기', '지금 기록은 백업 내용으로 바뀌어요'],

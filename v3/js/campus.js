@@ -65,14 +65,6 @@ const Campus = (() => {
       const nth = daysBetween(current.start, dateKey) + 1;
       text += ` · ${current.name} ${nth}일째`;
       exam = current.type === 'exam';
-    } else {
-      const next = data.events.filter((e) => e.start > dateKey && e.start <= sem.end)
-        .sort((a, b) => a.start.localeCompare(b.start))[0];
-      if (next) {
-        const dd = daysBetween(dateKey, next.start);
-        if (dd <= 30) text += ` · ${next.name} D-${dd}`;
-        if (next.type === 'exam' && dd <= 7) exam = true;
-      }
     }
     return { mode: 'semester', text, exam };
   }
