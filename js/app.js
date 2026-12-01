@@ -15,6 +15,7 @@
   const LIMITS = { maxGrams: 5000, maxServings: 50, maxBase: 5000 };
   const CUSTOM_CATEGORY = '내 음식';
   const CUSTOM_SOURCE = '사용자 직접 입력';
+  const CAFE_CATEGORY = '학식';
 
   const state = {
     date: todayKey(),
@@ -23,6 +24,9 @@
     foods: [],
     foodMap: new Map(),
     indexed: [],
+    cafeFoods: [],
+    stalls: [],
+    cafePlace: '',
     dbLoaded: false,
     dbError: null,
   };
@@ -102,7 +106,7 @@
     const custom = Storage.getCustomFoods().map((f) => ({
       ...f, aliases: [], category: CUSTOM_CATEGORY, custom: true, source: CUSTOM_SOURCE, servingLabel: '1회',
     }));
-    state.foods = [...custom, ...state.dbFoods];
+    state.foods = [...custom, ...state.cafeFoods, ...state.dbFoods];
     state.foodMap = new Map(state.foods.map((f) => [f.id, f]));
     state.indexed = Search.index(state.foods);
   }
@@ -118,6 +122,18 @@
     } catch (e) {
       console.error(e);
       state.dbError = '음식 데이터를 불러오지 못했습니다. 파일을 직접 열었다면 로컬 웹 서버로 실행하세요 (README 참고). 직접 등록한 음식은 사용할 수 있습니다.';
+    }
+    try {
+      const res = await fetch('data/cafeteria.json', { cache: 'no-cache' });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const cafe = await res.json();
+      state.cafePlace = cafe.place || '학식';
+      state.stalls = Array.isArray(cafe.stalls) ? cafe.stalls : [];
+      state.cafeFoods = (Array.isArray(cafe.foods) ? cafe.foods : []).map((f) => ({
+        ...f, category: CAFE_CATEGORY, cafeteria: true, source: `${state.cafePlace} ${f.stall}`,
+      }));
+    } catch (e) {
+      console.error('학식 메뉴를 불러오지 못했습니다.', e);
     }
     rebuildFoods();
     renderCoach();
@@ -448,11 +464,16 @@
     const serving = food.servingLabel && /\d+\s*(g|mL)\)/i.test(food.servingLabel)
       ? food.servingLabel
       : food.servingLabel && `${food.servingLabel} ${fmtNum(food.servingSize, 0)}g`;
-    const meta = [food.category, serving].filter(Boolean).join(' · ');
+    const meta = food.cafeteria
+      ? [`학식 · ${food.stall}`, food.price && `${food.price.toLocaleString('ko-KR')}원`].filter(Boolean).join(' · ')
+      : [food.category, serving].filter(Boolean).join(' · ');
+    const kcal = food.cafeteria
+      ? `${fmtKcal(food.kcal)}<small> kcal/1인분</small>`
+      : `${fmtKcal(kcalPer100(food))}<small> kcal/100g</small>`;
     return `<li class="food-row">
       <button class="food-select" data-food="${esc(food.id)}">
         <span class="food-main"><span class="food-name">${esc(food.name)}</span><span class="food-meta">${esc(meta)}</span></span>
-        <span class="food-kcal">${fmtKcal(kcalPer100(food))}<small> kcal/100g</small></span>
+        <span class="food-kcal">${kcal}</span>
       </button>
       <button class="star-btn ${fav ? 'is-on' : ''}" data-fav="${esc(food.id)}" aria-pressed="${fav}" aria-label="${fav ? '즐겨찾기 해제' : '즐겨찾기 추가'}">${icon('star')}</button>
     </li>`;
@@ -460,7 +481,7 @@
 
   function openSearch(meal, keepContext = false) {
     if (!keepContext) searchCtx = { meal, query: '', tab: Storage.getRecent().length ? 'recent' : 'category', category: null };
-    const tabs = [['recent', '최근'], ['favorites', '즐겨찾기'], ['custom', '내 음식'], ['category', '카테고리']];
+    const tabs = [['recent', '최근'], ['favorites', '즐겨찾기'], ['cafeteria', '학식'], ['category', '카테고리']];
     sheet.show(`
       ${sheetHeader(`${MEAL_LABEL[searchCtx.meal]}에 음식 추가`)}
       <div class="search-box">
@@ -533,9 +554,13 @@
     } else if (searchCtx.tab === 'favorites') {
       foods = favs.map((id) => state.foodMap.get(id)).filter(Boolean);
       empty = '즐겨찾기한 음식이 없습니다.<br>음식 옆 ☆를 눌러 추가하세요.';
-    } else if (searchCtx.tab === 'custom') {
-      foods = state.foods.filter((f) => f.custom);
-      empty = '직접 등록한 음식이 없습니다.';
+    } else if (searchCtx.tab === 'cafeteria') {
+      const stalls = state.stalls;
+      if (!searchCtx.stall || !stalls.includes(searchCtx.stall)) searchCtx.stall = stalls[0] || null;
+      chips.innerHTML = stalls.map((s) => `<button class="chip ${s === searchCtx.stall ? 'is-on' : ''}" data-stall="${esc(s)}">${esc(s)}</button>`).join('');
+      $$('[data-stall]', chips).forEach((b) => b.addEventListener('click', () => { searchCtx.stall = b.dataset.stall; updateSearchResults(); }));
+      foods = state.cafeFoods.filter((f) => f.stall === searchCtx.stall);
+      empty = stalls.length ? '메뉴가 없습니다.' : '학식 메뉴를 불러오는 중입니다…';
     } else {
       const cats = state.categories;
       if (!searchCtx.category || !cats.includes(searchCtx.category)) searchCtx.category = cats[0] || null;
@@ -575,11 +600,18 @@
       `<button class="star-btn ${fav ? 'is-on' : ''}" id="amount-fav" aria-pressed="${fav}" aria-label="${fav ? '즐겨찾기 해제' : '즐겨찾기 추가'}">${icon('star')}</button>`;
     const title = mode === 'add' ? `${MEAL_LABEL[meal]}에 추가` : `${MEAL_LABEL[meal]} 기록 수정`;
     const per100 = Nutrition.calc(per, 100);
+    const cafe = food.cafeteria ? food : (entry && state.foodMap.get(entry.foodId)?.cafeteria ? state.foodMap.get(entry.foodId) : null);
+    const headInfo = cafe
+      ? `학식 · ${esc(cafe.stall)}${cafe.price ? ` · ${cafe.price.toLocaleString('ko-KR')}원` : ''}<br>1인분 ${fmtKcal(cafe.kcal)} kcal · 탄 ${fmtNum(cafe.carbs)}g · 단 ${fmtNum(cafe.protein)}g · 지 ${fmtNum(cafe.fat)}g`
+      : `${food.category ? esc(food.category) + ' · ' : ''}100g당 ${fmtKcal(per100.kcal)} kcal · 탄 ${fmtNum(per100.carbs)}g · 단 ${fmtNum(per100.protein)}g · 지 ${fmtNum(per100.fat)}g`;
+    const sourceNote = cafe
+      ? `${esc(state.cafePlace)} ${esc(cafe.stall)} 메뉴`
+      : `${food.source ? `출처: ${esc(food.source)}<br>` : ''}조리법·재료에 따라 달라질 수 있는 대표 추정값입니다.`;
     sheet.show(`
       ${sheetHeader(title, { back: mode === 'add', right: star })}
       <div class="food-head">
         <h3>${esc(food.name)}</h3>
-        <p>${food.category ? esc(food.category) + ' · ' : ''}100g당 ${fmtKcal(per100.kcal)} kcal · 탄 ${fmtNum(per100.carbs)}g · 단 ${fmtNum(per100.protein)}g · 지 ${fmtNum(per100.fat)}g</p>
+        <p>${headInfo}</p>
       </div>
       <div class="segmented unit-toggle" role="tablist" aria-label="섭취량 단위">
         <button role="tab" data-unit="serving">인분</button>
@@ -597,7 +629,7 @@
       <div class="chips center" id="quick-chips"></div>
       <p class="field-error" id="amount-error" role="alert"></p>
       <div class="nutri-box" id="nutri-box"></div>
-      <p class="source-note">${food.source ? `출처: ${esc(food.source)}<br>` : ''}조리법·재료에 따라 달라질 수 있는 대표 추정값입니다.</p>
+      <p class="source-note">${sourceNote}</p>
       <div class="sheet-actions">
         ${mode === 'edit' ? '<button class="btn btn-danger" id="btn-delete">삭제</button>' : ''}
         <button class="btn btn-primary" id="btn-save">${mode === 'add' ? '추가하기' : '저장'}</button>
@@ -628,7 +660,7 @@
       input.classList.toggle('is-invalid', !!v.error);
       $('#btn-save').disabled = !!v.error;
       const grams = v.error ? 0 : v.grams;
-      const servLabel = food.servingLabel ? `1인분(${esc(food.servingLabel)})` : '1인분';
+      const servLabel = food.servingLabel && food.servingLabel !== '1인분' ? `1인분(${esc(food.servingLabel)})` : '1인분';
       $('#amount-hint').innerHTML = unit === 'serving'
         ? `${servLabel} = ${fmtNum(servingSize)}g${v.error ? '' : ` · 총 <b>${fmtNum(grams)}g</b>`}`
         : `${servLabel} = ${fmtNum(servingSize)}g${v.error ? '' : ` · <b>${fmtNum(grams / servingSize, 2)}인분</b>`}`;
