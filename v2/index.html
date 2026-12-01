@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f4f5f2">
+  <meta name="description" content="오늘 뭘 먹었는지 적고, 칼로리와 탄단지를 한눈에 보는 식단 기록">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="끼니">
+  <meta property="og:title" content="끼니">
+  <meta property="og:description" content="오늘 뭘 먹었는지 적고, 칼로리와 탄단지를 한눈에">
+  <title>끼니</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231f6b45'/%3E%3Cpath d='M7 15h18a9 9 0 0 1-18 0z' fill='%23f4f5f2'/%3E%3Cpath d='M12 11c0-2 2-2 2-4M17 11c0-2 2-2 2-4' stroke='%23f4f5f2' stroke-width='1.8' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/sun-typeface/SUIT@2/fonts/variable/woff2/SUIT-Variable.css">
+  <link rel="stylesheet" href="css/style.css?v=5">
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="topbar-row">
+        <h1 class="wordmark">
+          <svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5h18a9 9 0 0 1-18 0z" fill="currentColor"/><path d="M9 8.5c0-1.6 1.6-1.6 1.6-3.2M13.6 8.5c0-1.6 1.6-1.6 1.6-3.2" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>
+          끼니
+        </h1>
+        <div class="topbar-actions">
+          <button id="btn-today" class="today-btn" hidden>오늘로</button>
+          <button id="btn-menu" class="icon-btn" aria-label="설정">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
+          </button>
+        </div>
+      </div>
+      <nav class="date-nav" aria-label="날짜 이동">
+        <button id="btn-prev" class="icon-btn" aria-label="전날">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+        </button>
+        <div class="date-center">
+          <button id="btn-date" class="date-btn" aria-label="달력에서 날짜 고르기">
+            <span id="date-text"></span>
+            <span id="date-badge" class="date-badge" hidden></span>
+          </button>
+          <input type="date" id="date-picker" class="date-picker" tabindex="-1" aria-hidden="true">
+        </div>
+        <button id="btn-next" class="icon-btn" aria-label="다음날">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
+        </button>
+      </nav>
+    </header>
+
+    <main class="layout">
+      <div class="col-side">
+        <section id="summary" class="surface summary" aria-label="하루 합계"></section>
+        <section id="coach" class="surface coach" aria-label="코치 메모" hidden></section>
+      </div>
+      <div class="col-main">
+        <div id="meals" class="surface meals"></div>
+      </div>
+      <p class="footnote">기록은 이 기기의 브라우저에만 저장돼요.</p>
+    </main>
+  </div>
+
+  <div id="sheet-root" class="sheet-backdrop" hidden>
+    <div id="sheet" class="sheet" role="dialog" aria-modal="true">
+      <div class="sheet-grip" aria-hidden="true"></div>
+      <div id="sheet-content" class="sheet-content"></div>
+    </div>
+  </div>
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  <input type="file" id="import-file" accept="application/json,.json" hidden>
+
+  <script src="js/storage.js?v=5"></script>
+  <script src="js/nutrition.js?v=5"></script>
+  <script src="js/search.js?v=5"></script>
+  <script src="js/recommend.js?v=5"></script>
+  <script src="js/app.js?v=5"></script>
+</body>
+</html>
